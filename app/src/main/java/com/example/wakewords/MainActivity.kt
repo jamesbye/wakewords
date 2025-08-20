@@ -1,11 +1,15 @@
 package com.example.wakewords
 
 import android.Manifest
+import android.annotation.SuppressLint
 import android.app.Notification
 import android.app.NotificationChannel
 import android.app.NotificationManager
 import android.content.Context
 import android.content.Intent
+import android.media.AudioFormat
+import android.media.AudioRecord
+import android.media.MediaRecorder
 import android.os.Build
 import android.os.Bundle
 import androidx.activity.ComponentActivity
@@ -31,6 +35,8 @@ import androidx.core.app.NotificationCompat
 import androidx.core.app.NotificationManagerCompat
 import com.example.wakewords.ui.theme.WakeWordsTheme
 import com.example.wakewords.io.NewService
+import com.example.wakewords.io.get_spectogram
+import com.example.wakewords.io.get_waveform
 
 class MainActivity : ComponentActivity() {
 
@@ -72,13 +78,30 @@ fun btnClickStartService(context: Context){
 fun btnClickStopService(context: Context){
     context.stopService(Intent(context, NewService::class.java ))
 }
+
+@RequiresPermission(Manifest.permission.RECORD_AUDIO)
+fun record(){
+    val ar = AudioRecord(
+        MediaRecorder.AudioSource.VOICE_RECOGNITION,
+        16000,
+        AudioFormat.CHANNEL_IN_MONO,
+        AudioFormat.ENCODING_PCM_16BIT,
+        6400,
+    )
+
+    val waveform = get_waveform("com/example/wakewords/assets/00f0204f_nohash_0.wav")
+    val spectogram = get_spectogram(waveform)
+
+
+}
+@SuppressLint("MissingPermission")
 @Composable
 fun Greeting(context: Context,name: String, modifier: Modifier = Modifier) {
     Column(
 
         modifier = Modifier
             .fillMaxSize()
-            .size(20.Dp)
+            .size(100.dp)
         ,
         horizontalAlignment = Alignment.CenterHorizontally
     ){
@@ -97,13 +120,15 @@ fun Greeting(context: Context,name: String, modifier: Modifier = Modifier) {
             modifier = modifier.padding(10.dp)
         ) {
             Text(text = "Stop Service")
+        };
+        Button(
+            onClick = { record()},
+            modifier = modifier.padding(10.dp)
+        ) {
+            Text(text = "Record")
         }
     }
-
-
 }
-
-
 
 @Preview(showBackground = true)
 @Composable

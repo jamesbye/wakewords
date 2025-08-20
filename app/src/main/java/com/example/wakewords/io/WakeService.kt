@@ -14,19 +14,25 @@ import androidx.annotation.RequiresPermission
 import androidx.core.app.NotificationCompat
 import androidx.core.app.NotificationManagerCompat
 import com.example.wakewords.R
+import org.tensorflow.lite.Interpreter
+import org.tensorflow.lite.support.common.FileUtil
+import java.nio.ByteBuffer
 
 class NewService : Service() {
-
     val CHANNEL_ID = "channelID"
     val CHANNEL_NAME = "channelNames"
 
     val NOTIFICATION_ID = 0
+
+    private var interpreter: Interpreter? = null
 
     @RequiresPermission(Manifest.permission.POST_NOTIFICATIONS)
     override fun onStartCommand(intent: Intent, flags: Int, startId: Int): Int {
 
 
         createNotificationsChannel()
+
+        createInterpreter()
 
         val notification = NotificationCompat.Builder(this, CHANNEL_ID)
             .setContentTitle("Notification Running")
@@ -64,6 +70,25 @@ class NewService : Service() {
         }
     }
 
+    private fun createInterpreter() {
+
+        val TFLITE_MODEL_NAME = "simple_keywords_model.tflite"//should be in assets folder
+
+
+        val tfLiteOptions = Interpreter.Options()//can be configure to use GPUDelegate
+        interpreter = Interpreter(FileUtil.loadMappedFile(this, TFLITE_MODEL_NAME), tfLiteOptions)
+    }
+
+    private fun runInference(inputArray: Array<Array<Array<IntArray>>>): Array<FloatArray> {
+        val outputArr = Array(1) {
+            FloatArray(8)
+        }
+
+        val byteBuffer = null
+        interpreter?.run(byteBuffer, outputArr)
+        return outputArr
+    }
+
     @RequiresPermission(Manifest.permission.RECORD_AUDIO)
     private fun listenForWakeWord(){
 
@@ -75,6 +100,9 @@ class NewService : Service() {
             AudioFormat.ENCODING_PCM_16BIT,
             6400,
         )
+
+        val spectogram = get_spectogram(get_waveform("com/example/wakewords/assets/00f0204f_nohash_0.wav"))
+
     }
 
 
